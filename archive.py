@@ -1,0 +1,105 @@
+import os
+import secrets
+import json
+from pathlib import Path
+from dotenv import load_dotenv
+from sqlalchemy import create_engine, ForeignKey, select, event
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, Session
+from argon2 import PasswordHasher
+from vault import ROOT, wrap, unwrap, seal, reveal, pack
+
+load_dotenv(ROOT/".env")
+HOME = ROOT/Path(os.getenv("ARCHIVE_HOME","local"))
+ph = PasswordHasher()
+
+class Base(DeclarativeBase):
+    pass
+
+class User(Base):
+    __tablename__ = "users"
+    name: Mapped[str] = mapped_column(primary_key=True)
+    uid: Mapped[str | None] = mapped_column(unique=True)
+    password: Mapped[str]
+    role: Mapped[str]
+    wrapped: Mapped[bytes | None]
+
+class Order(Base):
+    __tablename__ = "orders"
+    id: Mapped[str] = mapped_column(primary_key=True)
+    owner: Mapped[str] = mapped_column(ForeignKey("users.name"),index=True)
+    date: Mapped[str]
+    status: Mapped[str]
+
+class Payment(Base):
+    __tablename__ = "payments"
+    id: Mapped[str] = mapped_column(ForeignKey("orders.id"),primary_key=True)
+    blob: Mapped[bytes]
+
+def database(home):
+    engine = create_engine("sqlite:///"+str(home/"archive.db"),hide_parameters=True)
+    @event.listens_for(engine,"connect")
+    def enforce(conn, _):
+        conn.execute("PRAGMA foreign_keys=ON")
+    return engine
+
+def userkey(master,u):
+    return unwrap(master,u.wrapped,("user/"+u.uid).encode())
+
+def context(u,oid):
+    return f"v1/{u.uid}/{oid}".encode()
+
+def read_payment(db,master,u,order):
+    if u.role!="customer" or order.owner!=u.name:
+        raise PermissionError
+    return reveal(userkey(master,u),db.get(Payment,order.id).blob,context(u,order.id))
+
+def seed(home,groups):
+    home.mkdir(exist_ok=True,parents=True)
+    keyfile = home/"master.key"
+    if not keyfile.exists():
+        if (home/"archive.db").exists():
+            raise RuntimeError("Anahtar yedekten geri yüklenmeli")
+        with keyfile.open("xb") as f:
+            f.write(os.urandom(32))
+    master = keyfile.read_bytes()
+    creds = home/"demo.json"
+    if not creds.exists():
+        if (home/"archive.db").exists():
+            raise RuntimeError("Demo giriş dosyası eksik")
+        with creds.open("x") as f:
+            json.dump({n:secrets.token_urlsafe(15) for n in ["demo1","demo2","yonetici"]},f,indent=2)
+    passwords = json.loads(creds.read_text())
+    engine = database(home)
+    Base.metadata.create_all(engine)
+    with Session(engine) as db, db.begin():
+        for name,uid in [("yonetici",None)]+[(f"demo{i}",v) for i,v in enumerate(groups,1)]:
+            u = db.get(User,name)
+            if not u:
+                u = User(name=name,uid=uid,password=ph.hash(passwords[name]),
+                         role="customer" if uid else "admin",
+                         wrapped=wrap(master,os.urandom(32),("user/"+uid).encode()) if uid else None)
+                db.add(u)
+                db.flush()
+            if uid!=u.uid:
+                raise ValueError("Demo eşleşmesi değişti. Yeni ARCHIVE_HOME kullanın.")
+            if not uid:
+                continue
+            key = userkey(master,u)
+            for row in groups[uid]:
+                oid = row["id"]
+                order = db.get(Order,oid)
+                if not order:
+                    order = Order(id=oid,owner=name,date=row["date"],status=row["status"])
+                    db.add(order)
+                    db.flush()
+                    db.add(Payment(id=oid,blob=seal(key,pack(row["lines"]),context(u,oid))))
+                    db.flush()
+                db.expire_all()
+                if (order.date,order.status)!=(row["date"],row["status"]) or read_payment(db,master,u,order)!=pack(row["lines"]):
+                    raise ValueError("Kayıt uyuşmazlığı")
+    engine.dispose()
+
+if __name__=="__main__":
+    from audit import prepare
+    seed(HOME,prepare())
+    print("Demo doğrulandı.")

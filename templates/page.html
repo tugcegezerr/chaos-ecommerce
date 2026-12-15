@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ title }} · Yörünge</title><link rel="stylesheet" href="/static/site.css">
+<header><b>◎ &nbsp; YÖRÜNGE</b>{% if name %}<form method="post" action="/cikis">{{ name }} &nbsp;<button>Çıkış</button></form>{% endif %}</header>
+<main><small>{{ 'DENEY LABORATUVARI' if panel else 'SİPARİŞ ARŞİVİ' }}</small><h1>{{ title }}</h1>
+{% if error %}<p role="alert">{{ error }}</p>{% endif %}
+{% macro info(o) %}<strong>{{ o.id }}</strong><p>{{ o.date }} &nbsp; <mark>{{ {'delivered':'Teslim edildi','canceled':'İptal edildi','shipped':'Gönderildi','invoiced':'Faturalandı','processing':'Hazırlanıyor','approved':'Onaylandı','created':'Oluşturuldu','unavailable':'Mevcut değil'}.get(o.status,o.status) }}</mark></p>{% endmacro %}
+{% if orders is defined %}
+{% for o in orders %}<a class="card" href="/siparisler/{{ o.id }}">{{ info(o) }}Detayı aç →</a>{% endfor %}
+{% elif order is defined %}
+<a href="/siparisler">← Siparişlerim</a><section>{{ info(order) }}
+<h2>Ödeme dökümü</h2><table><tr><th>Sıra<th>Yöntem<th>Taksit<th>Tutar (BRL)</tr>
+{% for l in lines %}<tr><td>{{ l.seq }}<td>{{ {'credit_card':'Kredi kartı','debit_card':'Banka kartı','voucher':'Kupon','boleto':'Boleto','not_defined':'Belirsiz'}.get(l.method,l.method) }}<td>{{ l.count }}<td>{{ l.brl|replace('.',',') }}</tr>{% endfor %}</table></section>
+{% elif panel %}
+{% include "analysis.html" %}
+{% else %}
+<section class="login"><form method="post"><label>Hesap adı<input required name="name" autocomplete="username"></label><label>Parola<input required type="password" name="password" autocomplete="current-password"></label><button>Giriş yap →</button></form></section>
+{% endif %}</main><script src="/static/site.js"></script></html>

@@ -1,0 +1,46 @@
+{% macro box(k,label,area=false) %}
+<label>{{ label }}
+{% if area %}<textarea rows="4" name="{{ k }}" maxlength="1024" aria-invalid="{{ 'true' if field==k else 'false' }}">{{ values[k] }}</textarea>
+{% else %}<input name="{{ k }}" value="{{ values[k] }}" maxlength="512" aria-invalid="{{ 'true' if field==k else 'false' }}">{% endif %}
+{% if field==k %}<span class="issue">{{ error }}</span>{% endif %}</label>
+{% endmacro %}
+{% macro choice(k,label,options) %}
+<label>{{ label }}<select name="{{ k }}" aria-invalid="{{ 'true' if field==k else 'false' }}">
+{% for key,text in options %}<option value="{{ key }}" {% if values[k]==key %}selected{% endif %}>{{ text }}</option>{% endfor %}</select></label>
+{% endmacro %}
+<section><form id="experiment" method="post" action="/analiz#result">
+<small>01 / SİSTEM</small>
+<h2>Denklem düzenleyici</h2>
+<div class="presets"><button type="button" data-example="reference">Referans sistem</button><button type="button" data-example="4">Lojistik · kaotik</button><button type="button" data-example="3.2">Lojistik · periyodik</button></div>
+<div class="grid">{{ choice('kind','Sistem türü',[('ode','Adi diferansiyel denklem'),('map','Ayrık zamanlı harita')]) }}{{ box('variables','Değişkenler · 1–5 ad') }}</div>
+<p>Her satıra bir denklem girin. Sol tarafta değişken adı, sağda türev veya sonraki değer yer alır. Örnek <code>x = r*x*(1-x)</code></p>
+{{ box('equations','Denklemler',true) }}
+<p>+ − * / ve ** (0–8 tam sayı) · sin, cos, tanh, exp, log, sqrt, abs. Ondalıklar için nokta kullanın.</p>
+<div class="grid">{{ box('params','Parametreler · yoksa boş bırakın') }}{{ box('initial','Başlangıç değerleri') }}</div>
+<small>02 / ANALİZ</small>
+<div class="grid">{{ box('burn','Atılacak adım · 0–5000') }}{{ box('steps','Ölçüm adımı · 1000–20000') }}{{ box('h','RK4 adımı · 0.0001–0.1') }}{{ box('source','Dizi kaynağı · değişken adı veya all') }}</div>
+{{ choice('mode','Çalıştırılacak analiz',[('tools','Kaos + NIST STS + ENT · 1.000.000 bit'),('motion','Yalnız kaos analizi')]) }}
+<button type="submit">Analizi çalıştır →</button> <output aria-live="polite"></output>
+</form></section>
+<article {% if r %}id="result"{% endif %}>
+{% if r %}
+<section><small>DİNAMİK DAVRANIŞ</small><h2>{{ r.verdict }}</h2>
+<p>Bu sonuç yalnızca seçilen parametreler, başlangıç koşulları ve analiz süresi için geçerlidir.</p>
+<strong>En büyük Lyapunov üssü ≈ {{ "%.6f"|format(r.exponent) }}</strong>
+<p>{{ 'RK4 · h=' ~ r.config.h if r.config.kind=='ode' else 'Ayrık harita' }} · {{ r.config.burn }} geçiş · {{ r.config.steps }} ölçüm adımı</p>
+Başlangıç {{ r.config.initial }} · Parametreler {{ r.config.params or 'yok' }}
+<pre>{{ r.config.equations }}</pre>
+<h3>Yörünge · {{ r.columns[0] }}</h3>
+<svg viewBox="0 0 600 140" role="img" aria-label="Yörünge"><polyline points="{{ r.points }}" fill="none" stroke="#007567" stroke-width="1.4"/></svg>
+İlk 600 ölçüm · {{ "%.5g"|format(r.low) }} ile {{ "%.5g"|format(r.high) }} arası</section>
+{% if r.nist %}
+<section><small>BİT DİZİSİ</small><h2>İstatistiksel testler</h2>
+<p>{{ r.columns|join(' → ') }} · geçiş sonrası adım sırasıyla ⌊|v| × 10¹²⌋ mod 256 · 125.000 bayt / 1.000.000 bit. Dizi dolana kadar aynı yörünge sürdürülür.</p>
+<code>SHA-256 {{ r.sha256 }}</code>
+<h3>NIST STS 2.1.2</h3><p>Tek dizi · varsayılan ayarlar · p ≥ 0,01 ✓ · p &lt; 0,01 ×. Sonuçlar güvenlik kanıtı değildir.</p>
+{% for test,v in r.nist.items() %}
+<details><summary>{{ test }} · {{ 'Eşik altında' if '×' in v else ('Eşik sağlandı' if '✓' in v else v) }}</summary>
+{% if '×' in v or '✓' in v %}<ol>{% for p in v.split(' · ') %}<li>p = {{ p }}</li>{% endfor %}</ol>{% endif %}</details>
+{% endfor %}
+<h3>ENT · aynı baytlar</h3><pre>{{ r.ent }}</pre></section>
+{% endif %}{% endif %}</article>
