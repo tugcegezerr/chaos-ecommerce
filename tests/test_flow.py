@@ -1,4 +1,5 @@
 import json
+from decimal import Decimal
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
@@ -18,7 +19,8 @@ def exercise(home,groups):
     master=(home/"master.key").read_bytes()
     with Session(database(home)) as db:
         assert len(db.scalars(select(Order)).all())==sum(map(len,groups.values()))
-        assert userkey(master,db.get(User,"demo1"))!=userkey(master,db.get(User,"demo2"))
+        keys={userkey(master,db.get(User,f"demo{i}")) for i in range(1,len(groups)+1)}
+        assert len(keys)==len(groups)
         assert db.get(User,"yonetici").wrapped is None
         for i,g in enumerate(groups.values(),1):
             name=f"demo{i}"
@@ -36,6 +38,8 @@ def exercise(home,groups):
                         assert f'href="/siparisler/{oid}"' in listing and response.status_code==200
                         assert "<input" not in listing and "<input" not in response.text
                         assert response.text.count("<tr>")==len(o["lines"])+1
+                        total=sum(Decimal(l["brl"]) for l in o["lines"])
+                        assert f"{total:.2f} BRL".replace(".",",") in response.text
                         assert all(l["brl"].replace(".",",") in response.text for l in o["lines"])
                         assert read_payment(db,master,db.get(User,name),db.get(Order,oid))==pack(o["lines"])
                         assert pack(o["lines"]) not in db.get(Payment,oid).blob
@@ -57,7 +61,12 @@ def test_fixture(tmp_path):
 
 @pytest.mark.skipif(not (ROOT/"raw/olist_orders_dataset.csv").exists(),reason="Olist eksik")
 def test_real(tmp_path):
-    exercise(tmp_path,prepare())
+    groups=prepare()
+    assert [len(g) for g in groups.values()]==[2,2,3,4,5,6]
+    seed(tmp_path,dict(list(groups.items())[:2]))
+    old=json.loads((tmp_path/"demo.json").read_text())
+    exercise(tmp_path,groups)
+    assert old.items()<=json.loads((tmp_path/"demo.json").read_text()).items()
 
 def test_exponent():
     for a in [-.1,.1]:

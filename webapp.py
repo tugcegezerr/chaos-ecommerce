@@ -1,4 +1,5 @@
 import json
+from decimal import Decimal
 import sys
 import subprocess
 import threading
@@ -95,7 +96,8 @@ def create(home=HOME):
                 lines=json.loads(read_payment(db,master,u,order))
             except InvalidTag:
                 raise HTTPException(409,"Ödeme doğrulanamadı")
-            return page(request,"Sipariş detayı",order=order,lines=lines)
+            total = sum((Decimal(line["brl"]) for line in lines), Decimal("0.00"))
+            return page(request,"Sipariş detayı",order=order,lines=lines,total=f"{total:.2f}".replace(".",","))
 
     def panel_page(request,values,**extra):
         return page(request,"Kaotik Sistem Analizi",panel=True,values=values,**extra)

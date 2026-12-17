@@ -66,8 +66,11 @@ def prepare(root=Path("raw")):
     counts["multiple_payments"] = sum(len(o["lines"])>1 for o in orders.values())
     candidates = sorted((uid for uid,g in groups.items() if len(g)>1 and all(o["lines"] for o in g)),
                         key=lambda uid:(-max(len(o["lines"]) for o in groups[uid]),uid))
-    demo = {uid:groups[uid] for uid in candidates[:2]}
-    assert len(demo)==2
+    # Keep the original two accounts stable and add varied order histories.
+    selected = candidates[:2]
+    for count in (3, 4, 5, 6):
+        selected.append(next(uid for uid in candidates[2:] if len(groups[uid]) == count))
+    demo = {uid:groups[uid] for uid in selected}
     report["demo_orders_payments"] = [(len(g),sum(len(o["lines"]) for o in g)) for g in demo.values()]
     print(json.dumps(report,indent=2))
     return demo

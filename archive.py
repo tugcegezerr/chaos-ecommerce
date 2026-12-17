@@ -66,14 +66,17 @@ def seed(home,groups):
     if not creds.exists():
         if (home/"archive.db").exists():
             raise RuntimeError("Demo giriş dosyası eksik")
-        with creds.open("x") as f:
-            json.dump({n:secrets.token_urlsafe(15) for n in ["demo1","demo2","yonetici"]},f,indent=2)
-    passwords = json.loads(creds.read_text())
+    accounts = [("yonetici",None)]+[(f"demo{i}",v) for i,v in enumerate(groups,1)]
+    passwords = json.loads(creds.read_text()) if creds.exists() else {}
     engine = database(home)
     Base.metadata.create_all(engine)
     with Session(engine) as db, db.begin():
-        for name,uid in [("yonetici",None)]+[(f"demo{i}",v) for i,v in enumerate(groups,1)]:
+        for name,uid in accounts:
             u = db.get(User,name)
+            if name not in passwords:
+                if u:
+                    raise RuntimeError("Mevcut hesap için demo parolası eksik.")
+                passwords[name] = secrets.token_urlsafe(15)
             if not u:
                 u = User(name=name,uid=uid,password=ph.hash(passwords[name]),
                          role="customer" if uid else "admin",
@@ -97,6 +100,9 @@ def seed(home,groups):
                 db.expire_all()
                 if (order.date,order.status)!=(row["date"],row["status"]) or read_payment(db,master,u,order)!=pack(row["lines"]):
                     raise ValueError("Kayıt uyuşmazlığı")
+        temp = creds.with_suffix(".json.tmp")
+        temp.write_text(json.dumps(passwords,indent=2))
+        temp.replace(creds)
     engine.dispose()
 
 if __name__=="__main__":

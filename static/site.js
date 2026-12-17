@@ -27,3 +27,38 @@ if (form) {
   });
   form.querySelector('[aria-invalid="true"]')?.focus();
 }
+
+const reveal = document.querySelector("#reveal");
+if (reveal) {
+  const password = document.querySelector("#password");
+  reveal.onclick = () => {
+    const show = password.type === "password";
+    password.type = show ? "text" : "password";
+    reveal.setAttribute("aria-pressed", String(show));
+    reveal.setAttribute("aria-label", show ? "Parolayı gizle" : "Parolayı göster");
+  };
+}
+
+// Twisted elliptical orbits drawn once, without loading remote artwork.
+const orbit = document.querySelector("#orbit");
+if (orbit) {
+  const ctx = orbit.getContext("2d");
+  const color = ctx.createLinearGradient(130, 460, 1060, 120);
+  color.addColorStop(0, "#af59ff");
+  color.addColorStop(.5, "#676cff");
+  color.addColorStop(1, "#46ffda");
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 1.6;
+  ctx.globalAlpha = .65;
+  for (let i=0; i<86; i++) {
+    ctx.beginPath();
+    for (let j=0; j<=300; j++) {
+      const t = j*Math.PI/150, u = i/85;
+      const x = 600 + (370+150*u)*Math.cos(t);
+      const y = 300 - .14*(x-600) + (145-86*u)*Math.sin(2*t+u*2.2) + 58*Math.sin(t);
+      ctx.lineTo(x,y);
+    }
+    ctx.closePath();
+    ctx.stroke();
+  }
+}

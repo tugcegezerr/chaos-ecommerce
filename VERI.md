@@ -14,4 +14,16 @@ customer_id bağlantısı üzerinden 96.096 farklı customer_unique_id bulundu. 
 
 Kredi kartı 76.795, boleto 19.784, kupon 5.775, banka kartı 1.529 ve tanımsız yöntem 3. İki sıfır taksit ve dokuz sıfır tutar kaynakta mevcut. Bunlar değiştirilmedi. BRL tutarları tam iki ondalıklı metin olarak korunur, kayan nokta dönüşümü ve eksik değer doldurma yok.
 
-Temizlikte dışlanan satır yok. En az iki siparişli, her siparişinde ödeme bulunan müşteriler en yüksek tek sipariş ödeme sayısına göre azalan, eşitlikte kimliğe göre artan sırada seçildi. demo1 için 2 sipariş ve 33 satır, demo2 için 2 sipariş ve 13 satır aktarıldı. SQLite içinde 2 müşteri, 1 yönetici, 4 sipariş ve 46 satırı kapsayan 4 şifreli paket var. Demo dışında 99.437 sipariş ve 103.840 ödeme bırakıldı. İkinci aktarım yeni kopya oluşturmadı. Kurgusal testler bu sayımlara dahil değildir.
+Temizlikte dışlanan satır yok. Her siparişinde ödeme bulunan çok siparişli müşteriler en yüksek tek sipariş ödeme sayısına göre azalan, eşitlikte kimliğe göre artan sırada seçildi. İlk iki hesap korundu. Sonraki hesaplar için aynı sıralamada sırasıyla 3, 4, 5 ve 6 siparişli ilk müşteriler alındı.
+
+| Hesap | Sipariş | Ödeme satırı |
+|---|---:|---:|
+| demo1 | 2 | 33 |
+| demo2 | 2 | 13 |
+| demo3 | 3 | 14 |
+| demo4 | 4 | 8 |
+| demo5 | 5 | 5 |
+| demo6 | 6 | 6 |
+| Toplam | 22 | 79 |
+
+SQLite içinde 6 müşteri, 1 yönetici ve sipariş başına bir şifreli paket var. Demo dışında 99.419 sipariş ve 103.807 ödeme bırakıldı. Tekrar aktarım kayıtları çoğaltmaz. Kurgusal testler sayımlara dahil değildir.
