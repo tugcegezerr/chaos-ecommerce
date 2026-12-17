@@ -95,3 +95,39 @@ td,th{font-size:13px;padding:12px 2px}
 section,.card{padding:18px}.login{padding:24px}
 ol{columns:1}.serial{font-size:13px}
 }
+/* Archive controls and status accents */
+[hidden]{display:none!important}
+.archive-head,.tools{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.archive-head{margin:16px 0 24px}
+.archive-head p{margin:0;color:var(--lilac);font-weight:600}
+.tools{margin-bottom:24px}
+.tools select,.tools input{margin:0;min-height:48px;font-size:15px}
+.tools select{width:auto;max-width:100%;background-color:#171a30}
+.search{position:relative;flex:1}
+.search input{padding-left:44px;font-weight:400}
+.search svg{position:absolute;left:15px;top:14px;color:var(--lilac)}
+.empty{text-align:center;padding:42px 18px}
+.empty button{margin:auto}
+.card{position:relative;overflow:hidden;background:radial-gradient(ellipse at top right,#30284c88,transparent 65%),linear-gradient(125deg,#191d35,#101322)}
+.card:before{content:"";position:absolute;inset:0 10% auto;height:1px;background:linear-gradient(90deg,transparent,#b89aff9c,transparent)}
+.card:after{content:"";position:absolute;right:-4px;top:-46px;width:136px;height:70px;border-radius:100%;transform:rotate(-28deg);box-shadow:0 0 0 1px #ad85ff33,0 0 0 9px #1b1d36,0 0 0 10px #ad85ff44,0 0 0 18px #1b1d36,0 0 0 19px #6ef6e333;pointer-events:none}
+.card .tile{margin-bottom:18px}
+mark:before{content:"";display:inline-block;width:7px;height:7px;margin:0 7px 2px 0;border-radius:50%;background:currentColor}
+.shipped{background:#4b9cff22;color:#89caff}
+.invoiced,.created{background:#b393ff1c;color:#c9acff}
+.open b{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#a486ff19}
+.card:hover .open b{background:var(--mint);color:var(--ink)}
+#result section:first-child{background:radial-gradient(ellipse at top right,#1e455a,transparent 52%),#14182b}
+#result strong{font-size:20px;color:var(--mint)}
+#result details{padding:13px;border-radius:10px;margin-bottom:6px;background:#0d1122}
+#result .below summary{color:#ffacba}
+#result .passed summary{color:var(--mint)}
+#result details[open]{outline:1px solid #ffffff24}
+#result li{font-variant-numeric:tabular-nums;padding:3px}
+#result li.low{color:#ffacba;font-weight:700}
+@media(max-width:740px){
+.tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.search{grid-column:1/-1}
+.tools select{padding:10px 6px;font-size:14px;width:100%}
+}
+@media(prefers-reduced-motion:reduce){.card,button{transition:none}.card:hover{transform:none}}

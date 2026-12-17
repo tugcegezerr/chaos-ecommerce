@@ -45,7 +45,17 @@
 <h1>{{ title }}</h1>
 {% if error %}<p role="alert">{{ error }}</p>{% endif %}
 {% if orders is defined %}
-<p>{{ orders|length }} sipariş · En yeniden en eskiye</p>
+<div class="archive-head">
+  <p aria-live="polite" id="matches">{{ orders|length }} sipariş</p>
+  <span class="secure">{{ icon('shield') }} Kişisel arşiv</span>
+</div>
+<div class="tools" hidden>
+  <label class="search"><svg viewBox="0 0 24 24" class="icon" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+  <input type="search" id="query" aria-label="Sipariş numarası veya tarih ara" placeholder="Sipariş no veya tarih ara" autocomplete="off"></label>
+  <select id="status" aria-label="Sipariş durumu"><option value="">Tüm durumlar</option></select>
+  <select id="sort" aria-label="Sıralama"><option value="new">Önce en yeni</option><option value="old">Önce en eski</option></select>
+</div>
+<section class="empty" hidden><h2>Eşleşen sipariş yok</h2><p>Başka bir tarih veya sipariş numarası deneyin.</p><button type="button" id="clear">Filtreleri temizle</button></section>
 <div class="orders">
 {% for o in orders %}<a class="card" href="/siparisler/{{ o.id }}"><span class="tile">{{ icon('box') }}</span>{{ info(o) }}<span class="open">Siparişi incele <b>↗</b></span></a>{% endfor %}
 </div>

@@ -24,6 +24,9 @@ Temizlikte dışlanan satır yok. Her siparişinde ödeme bulunan çok siparişl
 | demo4 | 4 | 8 |
 | demo5 | 5 | 5 |
 | demo6 | 6 | 6 |
-| Toplam | 22 | 79 |
+| demo7–demo100 | 234 | 255 |
+| Toplam | 256 | 334 |
 
-SQLite içinde 6 müşteri, 1 yönetici ve sipariş başına bir şifreli paket var. Demo dışında 99.419 sipariş ve 103.807 ödeme bırakıldı. Tekrar aktarım kayıtları çoğaltmaz. Kurgusal testler sayımlara dahil değildir.
+İlk altı hesabın ardından kalan uygun müşteriler, farklı sipariş durumu sayısı ve ardından sipariş sayısı azalan sırada, eşitlikte müşteri kimliği artan sırada seçildi. Böylece 94 hesap daha eklendi. Bu örneklem durum çeşitliliğini göstermek için seçildiği için genel veri dağılımını temsil etmez.
+
+SQLite içinde 100 müşteri, 1 yönetici ve sipariş başına bir şifreli paket var. Demo dışında 99.185 sipariş ve 103.552 ödeme bırakıldı. Tekrar aktarım kayıtları çoğaltmaz. Kurgusal testler sayımlara dahil değildir.

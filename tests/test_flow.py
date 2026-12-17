@@ -28,7 +28,12 @@ def exercise(home,groups):
                 assert client.get("/siparisler",follow_redirects=False).status_code==303
                 assert "hatalı" in client.post("/",data=dict(name=name,password="bad")).text
                 listing=login(client,home,name).text
+                assert listing.count('class="card"')==len(g)
                 for j,other in enumerate(groups.values(),1):
+                    # Check all own records and the next account's records, wrapping at the end.
+                    if len(groups)>6 and j not in (i,i%len(groups)+1):
+                        assert all(o["id"] not in listing for o in other)
+                        continue
                     for o in other:
                         oid=o["id"]
                         response=client.get("/siparisler/"+oid)
@@ -36,7 +41,8 @@ def exercise(home,groups):
                             assert response.status_code==404 and f'href="/siparisler/{oid}"' not in listing
                             continue
                         assert f'href="/siparisler/{oid}"' in listing and response.status_code==200
-                        assert "<input" not in listing and "<input" not in response.text
+                        assert 'type="search"' in listing and "<input" not in response.text
+                        assert 'type="password"' not in listing
                         assert response.text.count("<tr>")==len(o["lines"])+1
                         total=sum(Decimal(l["brl"]) for l in o["lines"])
                         assert f"{total:.2f} BRL".replace(".",",") in response.text
@@ -62,8 +68,9 @@ def test_fixture(tmp_path):
 @pytest.mark.skipif(not (ROOT/"raw/olist_orders_dataset.csv").exists(),reason="Olist eksik")
 def test_real(tmp_path):
     groups=prepare()
-    assert [len(g) for g in groups.values()]==[2,2,3,4,5,6]
-    seed(tmp_path,dict(list(groups.items())[:2]))
+    assert len(groups)==100
+    assert [len(g) for g in groups.values()][:6]==[2,2,3,4,5,6]
+    seed(tmp_path,dict(list(groups.items())[:6]))
     old=json.loads((tmp_path/"demo.json").read_text())
     exercise(tmp_path,groups)
     assert old.items()<=json.loads((tmp_path/"demo.json").read_text()).items()

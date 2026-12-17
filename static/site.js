@@ -62,3 +62,38 @@ if (orbit) {
     ctx.stroke();
   }
 }
+
+const orders = document.querySelector(".orders");
+if (orders) {
+  const cards = Array.from(orders.children);
+  const query = document.querySelector("#query");
+  const status = document.querySelector("#status");
+  const sort = document.querySelector("#sort");
+  const empty = document.querySelector(".empty");
+  const label = card => card.querySelector("mark").textContent;
+  for (const value of new Set(cards.map(label))) {
+    status.add(new Option(value, value));
+  }
+
+  function filter() {
+    const term = query.value.trim().toLowerCase();
+    let count = 0;
+    for (const card of cards) {
+      const fields = card.querySelector(".serial").textContent + " " + card.querySelector("time").textContent;
+      card.hidden = !fields.toLowerCase().includes(term) || (status.value !== "" && label(card) !== status.value);
+      if (!card.hidden) count++;
+    }
+    document.querySelector("#matches").textContent = count === cards.length
+      ? count + " sipariş" : count + " / " + cards.length + " sipariş";
+    empty.hidden = count !== 0;
+  }
+  query.oninput = status.onchange = filter;
+  sort.onchange = () => orders.replaceChildren(...(sort.value === "old" ? [...cards].reverse() : cards));
+  document.querySelector("#clear").onclick = () => {
+    query.value = status.value = "";
+    filter();
+    query.focus();
+  };
+  document.querySelector(".tools").hidden = false;
+  filter();
+}

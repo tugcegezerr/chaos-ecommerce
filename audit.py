@@ -70,7 +70,13 @@ def prepare(root=Path("raw")):
     selected = candidates[:2]
     for count in (3, 4, 5, 6):
         selected.append(next(uid for uid in candidates[2:] if len(groups[uid]) == count))
-    demo = {uid:groups[uid] for uid in selected}
+    remaining = sorted(set(candidates) - set(selected),
+                       key=lambda uid: (-len({o["status"] for o in groups[uid]}),
+                                        -len(groups[uid]), uid))
+    selected.extend(remaining[:100-len(selected)])
+    if len(selected) != 100:
+        raise ValueError("100 uygun müşteri bulunamadı.")
+    demo = {uid:sorted(groups[uid],key=lambda o:o["date"],reverse=True) for uid in selected}
     report["demo_orders_payments"] = [(len(g),sum(len(o["lines"]) for o in g)) for g in demo.values()]
     print(json.dumps(report,indent=2))
     return demo

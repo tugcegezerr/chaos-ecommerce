@@ -19,7 +19,7 @@ Get-Content local\demo.json
 
 [Arşivi açın](http://127.0.0.1:8000). Ctrl+C ile kapatın. Sonraki oturumlarda yalnızca $p tanımı ve son komut yeterli. Giriş dosyasını sadece özel terminalde görüntüleyin. Ekran paylaşmadan önce kapatın.
 
-Kurulum belirtilen kaynak deposunu indirir, Olist dosyalarını hazırlar ve altı müşteri (demo1–demo6) ile bir yönetici üretir. --tools, resmi ENT Windows programını açar ve STS kaynaklarını Zig C ile derler. Bu seçenek ve ziglang paketi olmadan arşiv çalışır, panel eksik araçları belirtir. İndirme dosyalarının SHA-256 değerleri ilk incelenen arşivlere sabitlidir. Değişirse yeni kaynağı inceleyin. İlk indirme internet gerektirir.
+Kurulum belirtilen kaynak deposunu indirir, Olist dosyalarını hazırlar ve 100 müşteri (demo1–demo100) ile bir yönetici üretir. --tools, resmi ENT Windows programını açar ve STS kaynaklarını Zig C ile derler. Bu seçenek ve ziglang paketi olmadan arşiv çalışır, panel eksik araçları belirtir. İndirme dosyalarının SHA-256 değerleri ilk incelenen arşivlere sabitlidir. Değişirse yeni kaynağı inceleyin. İlk indirme internet gerektirir.
 
 Kaggle API kapalıysa [Olist sayfasından](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce) Download ile ZIP alın. [Veri raporundaki](VERI.md) üç CSV'yi doğrudan raw altına çıkarıp setup_demo.py komutunu tekrar çalıştırın. Token paylaşmayın.
 
@@ -41,6 +41,8 @@ Kaggle API kapalıysa [Olist sayfasından](https://www.kaggle.com/datasets/olist
 - tests altında kurgusal kayıt, gerçek veri ve araç testleri bulunur. raw, local ve .venv Git dışındadır.
 
 ## Demo sırası
+
+100 müşteride 256 sipariş ve 334 ödeme satırı var. demo7 ile 17 sipariş üzerinde numara veya tarih aramasını, durum filtresini ve sıralamayı deneyin. Tek hesabın parolasını özel terminalde görmek için (Get-Content local/demo.json -Raw | ConvertFrom-Json).demo7 kullanın.
 
 Önceki kurulumu genişletmek için sunucuyu durdurup aynı ortamda & $p archive.py çalıştırın. Mevcut hesapların anahtarları ve parolaları korunur. Yeni hesapların parolaları local/demo.json içine eklenir.
 

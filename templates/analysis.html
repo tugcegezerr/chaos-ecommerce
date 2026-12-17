@@ -39,8 +39,8 @@ Başlangıç {{ r.config.initial }} · Parametreler {{ r.config.params or 'yok' 
 <code>SHA-256 {{ r.sha256 }}</code>
 <h3>NIST STS 2.1.2</h3><p>Tek dizi · varsayılan ayarlar · p ≥ 0,01 ✓ · p &lt; 0,01 ×. Sonuçlar güvenlik kanıtı değildir.</p>
 {% for test,v in r.nist.items() %}
-<details><summary>{{ test }} · {{ 'Eşik altında' if '×' in v else ('Eşik sağlandı' if '✓' in v else v) }}</summary>
-{% if '×' in v or '✓' in v %}<ol>{% for p in v.split(' · ') %}<li>p = {{ p }}</li>{% endfor %}</ol>{% endif %}</details>
+<details class="{{ 'below' if '×' in v else ('passed' if '✓' in v else '') }}"><summary>{{ test }} · {{ 'Eşik altında' if '×' in v else ('Eşik sağlandı' if '✓' in v else v) }}</summary>
+{% if '×' in v or '✓' in v %}<ol>{% for p in v.split(' · ') %}<li{% if '×' in p %} class="low"{% endif %}>p = {{ p }}</li>{% endfor %}</ol>{% endif %}</details>
 {% endfor %}
 <h3>ENT · aynı baytlar</h3><pre>{{ r.ent }}</pre></section>
 {% endif %}{% endif %}</article>
