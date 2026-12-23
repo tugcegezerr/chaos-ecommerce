@@ -7,7 +7,7 @@ from sqlalchemy import select
 from archive import seed, database, Order, Payment, User, userkey, read_payment
 from audit import prepare
 from vault import pack, ROOT
-from experiment import exponent, STS
+from experiment import exponent, ENT, ASSESS
 from webapp import create
 
 def login(client,home,name):
@@ -79,7 +79,7 @@ def test_exponent():
     for a in [-.1,.1]:
         assert exponent([0,0,0],lambda x:a*x,1000)==pytest.approx(a,abs=1e-6)
 
-@pytest.mark.skipif(not (STS/"assess.exe").exists() or not (ROOT/"local/ent/ent.exe").exists(),reason="Araç eksik")
+@pytest.mark.skipif(not ASSESS.exists() or not ENT.exists(),reason="Araç eksik")
 def test_tools(tmp_path):
     seed(tmp_path,{})
     with TestClient(create(tmp_path)) as client:

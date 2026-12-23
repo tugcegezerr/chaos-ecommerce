@@ -5,7 +5,7 @@ import numpy as np
 import pytest
 from fastapi.testclient import TestClient
 from archive import seed
-from experiment import run, statistics, TOOLS, STS
+from experiment import run, statistics, ENT, ASSESS
 from systems import DEFAULT, System, Invalid
 from webapp import create
 
@@ -45,7 +45,7 @@ def test_forms(tmp_path):
                          params="",initial="u=1",source="u")).text
         assert "Kaotik davranış gözlenmedi" in html and "NIST STS 2.1.2" not in html
 
-@pytest.mark.skipif(not (STS/"assess.exe").exists() or not (TOOLS/"ent/ent.exe").exists(),reason="Araç yok")
+@pytest.mark.skipif(not ASSESS.exists() or not ENT.exists(),reason="Araç yok")
 def test_raw_sts(tmp_path):
     seed(tmp_path,{})
     with TestClient(create(tmp_path)) as client:

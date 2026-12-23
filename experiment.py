@@ -1,4 +1,5 @@
 import hashlib
+import os
 import json
 from systems import System, Invalid, DEFAULT, measure
 import shutil
@@ -12,6 +13,9 @@ from chaos.system import rk4_step, chaotic_system
 
 TOOLS = ROOT/"local"
 STS = TOOLS/"sts/sts-2.1.2/sts-2.1.2"
+EXE = ".exe" if os.name=="nt" else ""
+ENT = TOOLS/f"ent/ent{EXE}"
+ASSESS = STS/f"assess{EXE}"
 
 def exponent(start, f=chaotic_system, steps=10000):
     x = np.array(start,dtype=float)
@@ -23,7 +27,7 @@ def statistics(data,folder):
     file = folder/"input.bin"
     file.write_bytes(data)
     try:
-        ent = subprocess.check_output([TOOLS/"ent/ent.exe",file],timeout=6).decode("ascii")
+        ent = subprocess.check_output([ENT,file],timeout=6).decode("ascii")
     except subprocess.TimeoutExpired:
         ent = "ENT 6 saniyelik süre sınırını aştı."
     except (OSError,subprocess.SubprocessError):
@@ -34,7 +38,7 @@ def statistics(data,folder):
         for d in (STS/"experiments/AlgorithmTesting").iterdir():
             if d.is_dir():
                 (base/d.name).mkdir(parents=True)
-        result = subprocess.run([STS/"assess.exe","1000000"],cwd=folder,timeout=30,
+        result = subprocess.run([ASSESS,"1000000"],cwd=folder,timeout=30,
                        input=b"0\ninput.bin\n1\n0\n1\n1\n",stdout=subprocess.PIPE)
         if (result.returncode!=1 or b"Statistical Testing Complete" not in result.stdout
                 or "BITSREAD = 1000000" not in (base/"freq.txt").read_text()):

@@ -5,7 +5,9 @@ from collections import Counter, defaultdict
 from datetime import datetime
 from pathlib import Path
 
-def prepare(root=Path("raw")):
+ROOT = Path(__file__).resolve().parent
+
+def prepare(root=ROOT/"raw"):
     report = {}
     def rows(table, fields, keys):
         file = f"olist_{table}_dataset.csv"
