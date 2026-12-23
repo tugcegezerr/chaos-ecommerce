@@ -32,8 +32,18 @@ Kaggle API kapalıysa [Olist sayfasından](https://www.kaggle.com/datasets/olist
 
 İlk komut tüm veriyi kontrol eder. İkincisi yalnızca demo alt kümesini ekler ve mevcut kayıtları çözerek kaynakla karşılaştırır. Değişen kayıtları ezmez. İsteğe bağlı .env için .env.example örneğini kullanın. ARCHIVE_HOME sadece uygulama verilerini taşır. Araçlar ve kaynak local altında kalır. Testler local/pytest-scratch dizinini her çalışmada yeniden oluşturur. Buraya kişisel dosya koymayın. Gerçek CSV veya araç yoksa ilgili test atlanır.
 
+## İki veritabanı
+
+- local/main.db şifresiz ana veridir. users, orders ve payments adlı üç tablodan oluşur. Sütunlar CSV dosyalarındaki asıl adlarını korur.
+- local/archive.db şifreli arşivdir. Aynı adlı üç tablosu vardır, ödemeler yalnızca şifreli paket olarak durur. Web uygulaması sadece bu dosyayı okur.
+
+İki dosyayı sipariş numarası bağlar: main.db içinde orders.order_id, archive.db içinde orders.id ve payments.id. Müşteride users.customer_unique_id ile users.uid aynıdır. archive.py demo müşterilerini main.db üzerinden okuyup şifreler. main.db CSV veya ayar değişince kendiliğinden yenilenir. Tek başına oluşturmak için & $p main_db.py çalıştırın. TablePlus'ta yan yana görmek için main.db bağlantısında local/compare.sql içindeki iki komutu sırayla çalıştırın.
+
+Başka bir veri seti için datasets/olist.json örneğini yeni adla kopyalayın, sütun adlarını yazın ve .env içinde DATASET ile yeni bir ARCHIVE_HOME verin. = ile başlayan değer sütun yerine sabit kabul edilir, örneğin "installments": "=1". Tarih YYYY-MM-DD HH:MM:SS, tutar iki ondalıklı olmalıdır. Uymayan satırlar aktarılmaz ve raporda sayılır.
+
 ## Dosyalar
 
+- main_db.py şifresiz ana veritabanını kurar. datasets altındaki dosyalar sütun eşlemelerini tutar.
 - audit.py veri kontrollerini, archive.py SQLAlchemy şemasını ve aktarımı yönetir.
 - vault.py şifreleme bağdaştırıcısıdır. Payment ve read_payment ödeme deposunun okuma sınırıdır. Yazma işlemi seed içindedir.
 - app.py ve webapp.py FastAPI giriş noktası ve rotalarıdır. templates ve static Türkçe arayüzü içerir.
