@@ -1,0 +1,22 @@
+{
+  "users": {
+    "file": "olist_customers_dataset.csv",
+    "id": "customer_id",
+    "person": "customer_unique_id"
+  },
+  "orders": {
+    "file": "olist_orders_dataset.csv",
+    "id": "order_id",
+    "user": "customer_id",
+    "status": "order_status",
+    "date": "order_purchase_timestamp"
+  },
+  "payments": {
+    "file": "olist_order_payments_dataset.csv",
+    "order": "order_id",
+    "sequence": "payment_sequential",
+    "method": "payment_type",
+    "installments": "payment_installments",
+    "amount": "payment_value"
+  }
+}
