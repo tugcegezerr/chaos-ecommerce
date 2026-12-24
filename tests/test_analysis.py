@@ -7,6 +7,7 @@ from fastapi.testclient import TestClient
 from archive import seed
 from experiment import run, statistics, ENT, ASSESS
 from systems import DEFAULT, System, Invalid
+from vault import credentials
 from webapp import create
 
 MAP=DEFAULT|dict(kind="map",variables="x",initial="x=0.2",params="r=4",
@@ -14,7 +15,8 @@ MAP=DEFAULT|dict(kind="map",variables="x",initial="x=0.2",params="r=4",
 
 def admin(client,home):
     password=json.loads((home/"demo.json").read_text())["yonetici"]
-    response=client.post("/",data=dict(name="yonetici",password=password))
+    salt=bytes.fromhex(client.post("/tuz",data=dict(name="yonetici")).json()["salt"])
+    response=client.post("/",data=dict(name="yonetici",proof=credentials(password,salt)[1]))
     assert 'name="equations"' in response.text
 
 def test_logistic():

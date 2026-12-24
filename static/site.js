@@ -97,3 +97,62 @@ if (orders) {
   document.querySelector(".tools").hidden = false;
   filter();
 }
+
+// End-to-end part: the key is derived from the password here and stays in this tab.
+const KEY = "yorunge-key";
+const problem = document.querySelector("#problem");
+function fail(message) {
+  problem.textContent = message;
+  problem.hidden = false;
+}
+
+const login = document.querySelector("#login");
+if (login) {
+  sessionStorage.removeItem(KEY);
+  login.addEventListener("submit", async event => {
+    event.preventDefault();
+    const button = login.querySelector(".primary");
+    button.disabled = true;
+    try {
+      if (!globalThis.crypto?.subtle) throw new Error("Şifre çözme için HTTPS ya da 127.0.0.1 adresi gerekli.");
+      const response = await fetch("/tuz", {method: "POST", body: new URLSearchParams({name: login.elements.name.value})});
+      if (!response.ok) throw new Error("Sunucuya ulaşılamadı. Tekrar deneyin.");
+      const {salt} = await response.json();
+      const {key, proof} = await vault.credentials(document.querySelector("#password").value, vault.unhex(salt));
+      sessionStorage.setItem(KEY, vault.hex(key));
+      login.elements.proof.value = proof;
+      login.submit();
+    } catch (error) {
+      fail(error.message);
+      button.disabled = false;
+    }
+  });
+}
+
+document.querySelector(".account")?.addEventListener("submit", () => sessionStorage.removeItem(KEY));
+
+const payment = document.querySelector("#payment");
+if (payment) (async () => {
+  const count = document.querySelector("#count");
+  const key = sessionStorage.getItem(KEY);
+  if (!key) {
+    count.textContent = "Şifreli";
+    return fail("Anahtar bu sekmede yok. Ödemeyi açmak için çıkış yapıp yeniden giriş yapın.");
+  }
+  try {
+    const blob = Uint8Array.from(atob(payment.dataset.blob), c => c.charCodeAt(0));
+    const lines = JSON.parse(new TextDecoder().decode(await vault.reveal(vault.unhex(key), blob, payment.dataset.context)));
+    const methods = {credit_card: "Kredi kartı", debit_card: "Banka kartı", voucher: "Kupon", boleto: "Boleto", not_defined: "Belirsiz"};
+    const cents = lines.reduce((sum, l) => sum + BigInt(l.brl.replace(".", "")), 0n).toString().padStart(3, "0");
+    for (const l of lines) {
+      const row = payment.querySelector("tbody").insertRow();
+      for (const value of [l.seq, methods[l.method] ?? l.method, l.count, l.brl.replace(".", ",")])
+        row.insertCell().textContent = value;
+    }
+    document.querySelector("#total").textContent = cents.slice(0, -2) + "," + cents.slice(-2) + " BRL";
+    count.textContent = lines.length + " ödeme kaydı · tarayıcınızda çözüldü";
+  } catch {
+    count.textContent = "Şifreli";
+    fail("Ödeme doğrulanamadı.");
+  }
+})();

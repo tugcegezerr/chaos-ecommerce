@@ -1,5 +1,5 @@
+import base64
 import json
-from decimal import Decimal
 import sys
 import subprocess
 import threading
@@ -12,8 +12,8 @@ from starlette.middleware.sessions import SessionMiddleware
 from sqlalchemy.orm import Session
 from sqlalchemy import select
 from argon2.exceptions import VerifyMismatchError
-from archive import HOME, database, ph, User, Order, read_payment
-from vault import ROOT, derive, InvalidTag
+from archive import HOME, database, ph, User, Order, Payment, context
+from vault import ROOT, derive
 
 templates = Jinja2Templates(directory=ROOT/"templates")
 from systems import DEFAULT
@@ -60,13 +60,21 @@ def create(home=HOME):
     def login(request:Request):
         return page(request,"Giriş")
 
+    @app.post("/tuz")
+    def salt(name:str=Form("")):
+        with Session(engine) as db:
+            u=db.get(User,name)
+            # Unknown names get a stable made-up salt, so the answer does not reveal which accounts exist.
+            return {"salt":(u.salt if u else derive(derive(master,b"unknown-salt"),name.encode())[:16]).hex()}
+
     @app.post("/")
-    def enter(request:Request,name:str=Form(""),password:str=Form("")):
+    def enter(request:Request,name:str=Form(""),proof:str=Form("")):
+        # The browser sends a proof derived from the password, never the password or the data key.
         request.session.clear()
         with Session(engine) as db:
             u=db.get(User,name)
             try:
-                if u and ph.verify(u.password,password):
+                if u and ph.verify(u.password,proof):
                     request.session["name"]=u.name
                     return RedirectResponse("/analiz" if u.role=="admin" else "/siparisler",303)
             except VerifyMismatchError:
@@ -92,12 +100,9 @@ def create(home=HOME):
             order=db.scalar(select(Order).filter_by(id=oid,owner=u.name))
             if not order:
                 raise HTTPException(404,"Sipariş bulunamadı")
-            try:
-                lines=json.loads(read_payment(db,master,u,order))
-            except InvalidTag:
-                raise HTTPException(409,"Ödeme doğrulanamadı")
-            total = sum((Decimal(line["brl"]) for line in lines), Decimal("0.00"))
-            return page(request,"Sipariş detayı",order=order,lines=lines,total=f"{total:.2f}".replace(".",","))
+            # Ciphertext only: the server has no key that opens it.
+            return page(request,"Sipariş detayı",order=order,context=context(u,oid).decode(),
+                        blob=base64.b64encode(db.get(Payment,oid).blob).decode())
 
     def panel_page(request,values,**extra):
         return page(request,"Kaotik Sistem Analizi",panel=True,values=values,**extra)

@@ -31,10 +31,12 @@
 <section class="login">
 <span class="tile">{{ icon('lock') }}</span>
 <h2>Giriş yap</h2><p>Devam etmek için hesap bilgilerinizi girin.</p>
-{% if error %}<p role="alert">{{ error }}</p>{% endif %}
-<form method="post">
+<p role="alert" id="problem"{% if not error %} hidden{% endif %}>{{ error or '' }}</p>
+<noscript><p role="alert">Ödemeler tarayıcıda çözüldüğü için JavaScript açık olmalı.</p></noscript>
+<form method="post" id="login">
+<input type="hidden" name="proof">
 <label>Hesap adı<span class="field">{{ icon('user') }}<input required name="name" autocomplete="username" placeholder="Hesap adınız"></span></label>
-<label for="password">Parola</label><span class="field">{{ icon('lock') }}<input required type="password" id="password" name="password" autocomplete="current-password" placeholder="Parolanız"><button type="button" id="reveal" aria-label="Parolayı göster" aria-pressed="false">{{ icon('eye') }}</button></span>
+<label for="password">Parola</label><span class="field">{{ icon('lock') }}<input required type="password" id="password" autocomplete="current-password" placeholder="Parolanız"><button type="button" id="reveal" aria-label="Parolayı göster" aria-pressed="false">{{ icon('eye') }}</button></span>
 <button class="primary">Giriş yap <span>→</span></button>
 </form>
 </section></main>
@@ -60,10 +62,10 @@
 {% for o in orders %}<a class="card" href="/siparisler/{{ o.id }}"><span class="tile">{{ icon('box') }}</span>{{ info(o) }}<span class="open">Siparişi incele <b>↗</b></span></a>{% endfor %}
 </div>
 {% elif order is defined %}
-<section class="receipt">{{ info(order) }}<div class="balance"><div><small>TOPLAM ÖDEME</small><strong>{{ total }} BRL</strong></div><span class="secure">{{ icon('shield') }} {{ lines|length }} ödeme kaydı</span></div></section>
-<section><h2>Ödeme dökümü</h2><table><thead><tr><th>Sıra</th><th>Yöntem</th><th>Taksit</th><th>Tutar (BRL)</th></tr></thead><tbody>
-{% for l in lines %}<tr><td>{{ l.seq }}</td><td>{{ {'credit_card':'Kredi kartı','debit_card':'Banka kartı','voucher':'Kupon','boleto':'Boleto','not_defined':'Belirsiz'}.get(l.method,l.method) }}</td><td>{{ l.count }}</td><td>{{ l.brl|replace('.',',') }}</td></tr>{% endfor %}</tbody></table></section>
+<section class="receipt">{{ info(order) }}<div class="balance"><div><small>TOPLAM ÖDEME</small><strong id="total">…</strong></div><span class="secure">{{ icon('shield') }} <span id="count">Tarayıcınızda çözülüyor</span></span></div></section>
+<p role="alert" id="problem" hidden></p>
+<section id="payment" data-context="{{ context }}" data-blob="{{ blob }}"><h2>Ödeme dökümü</h2><table><thead><tr><th>Sıra</th><th>Yöntem</th><th>Taksit</th><th>Tutar (BRL)</th></tr></thead><tbody></tbody></table></section>
 {% elif panel %}{% include "analysis.html" %}{% endif %}
 </main>
 {% endif %}
-<script src="/static/site.js"></script></body></html>
+<script src="/static/vault.js"></script><script src="/static/site.js"></script></body></html>
