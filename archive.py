@@ -3,10 +3,10 @@ import secrets
 import json
 from pathlib import Path
 from dotenv import load_dotenv
-from sqlalchemy import create_engine, ForeignKey, select, event
+from sqlalchemy import create_engine, ForeignKey, select, event, inspect
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, Session
 from argon2 import PasswordHasher
-from vault import ROOT, wrap, unwrap, seal, reveal, pack
+from vault import ROOT, credentials, seal, reveal, pack
 
 load_dotenv(ROOT/".env")
 HOME = ROOT/Path(os.getenv("ARCHIVE_HOME","local"))
@@ -19,9 +19,10 @@ class User(Base):
     __tablename__ = "users"
     name: Mapped[str] = mapped_column(primary_key=True)
     uid: Mapped[str | None] = mapped_column(unique=True)
+    # Argon2 hash of the login proof. Neither the password nor any key is stored.
     password: Mapped[str]
+    salt: Mapped[bytes]
     role: Mapped[str]
-    wrapped: Mapped[bytes | None]
 
 class Order(Base):
     __tablename__ = "orders"
@@ -42,26 +43,21 @@ def database(home):
         conn.execute("PRAGMA foreign_keys=ON")
     return engine
 
-def userkey(master,u):
-    return unwrap(master,u.wrapped,("user/"+u.uid).encode())
-
 def context(u,oid):
     return f"v1/{u.uid}/{oid}".encode()
 
-def read_payment(db,master,u,order):
-    if u.role!="customer" or order.owner!=u.name:
-        raise PermissionError
-    return reveal(userkey(master,u),db.get(Payment,order.id).blob,context(u,order.id))
+def read_payment(db,key,u,order):
+    """Import check only. The web server has no key, so customers decrypt in static/vault.js."""
+    return reveal(key,db.get(Payment,order.id).blob,context(u,order.id))
 
 def seed(home,groups):
     home.mkdir(exist_ok=True,parents=True)
     keyfile = home/"master.key"
     if not keyfile.exists():
         if (home/"archive.db").exists():
-            raise RuntimeError("Anahtar yedekten geri yüklenmeli")
+            raise RuntimeError("Oturum anahtarı (master.key) yedekten geri yüklenmeli")
         with keyfile.open("xb") as f:
             f.write(os.urandom(32))
-    master = keyfile.read_bytes()
     creds = home/"demo.json"
     if not creds.exists():
         if (home/"archive.db").exists():
@@ -69,6 +65,10 @@ def seed(home,groups):
     accounts = [("yonetici",None)]+[(f"demo{i}",v) for i,v in enumerate(groups,1)]
     passwords = json.loads(creds.read_text()) if creds.exists() else {}
     engine = database(home)
+    if inspect(engine).has_table("users") and "salt" not in {c["name"] for c in inspect(engine).get_columns("users")}:
+        engine.dispose()
+        raise RuntimeError("archive.db eski sürümden kalma. Yedekleyip başka klasöre taşıyın, sonra archive.py'yi yeniden "
+                           "çalıştırın. demo.json yerinde kalırsa parolalar değişmez.")
     Base.metadata.create_all(engine)
     with Session(engine) as db, db.begin():
         for name,uid in accounts:
@@ -77,17 +77,17 @@ def seed(home,groups):
                 if u:
                     raise RuntimeError("Mevcut hesap için demo parolası eksik.")
                 passwords[name] = secrets.token_urlsafe(15)
+            salt = u.salt if u else os.urandom(16)
+            key,proof = credentials(passwords[name],salt)
             if not u:
-                u = User(name=name,uid=uid,password=ph.hash(passwords[name]),
-                         role="customer" if uid else "admin",
-                         wrapped=wrap(master,os.urandom(32),("user/"+uid).encode()) if uid else None)
+                u = User(name=name,uid=uid,password=ph.hash(proof),salt=salt,
+                         role="customer" if uid else "admin")
                 db.add(u)
                 db.flush()
             if uid!=u.uid:
                 raise ValueError("Demo eşleşmesi değişti. Yeni ARCHIVE_HOME kullanın.")
             if not uid:
                 continue
-            key = userkey(master,u)
             for row in groups[uid]:
                 oid = row["id"]
                 order = db.get(Order,oid)
@@ -98,7 +98,7 @@ def seed(home,groups):
                     db.add(Payment(id=oid,blob=seal(key,pack(row["lines"]),context(u,oid))))
                     db.flush()
                 db.expire_all()
-                if (order.date,order.status)!=(row["date"],row["status"]) or read_payment(db,master,u,order)!=pack(row["lines"]):
+                if (order.date,order.status)!=(row["date"],row["status"]) or read_payment(db,key,u,order)!=pack(row["lines"]):
                     raise ValueError("Kayıt uyuşmazlığı")
         temp = creds.with_suffix(".json.tmp")
         temp.write_text(json.dumps(passwords,indent=2))
