@@ -4,7 +4,7 @@
 
 ## Windows PowerShell
 
-Windows 10 x64, Git, curl.exe ve Python 3.13.5 ile sınandı. Komutları proje kökünden çalıştırın. Etkinleştirme ve yürütme ilkesi değişikliği gerekmez.
+Windows 10 x64, Git, curl.exe ve Python 3.13.5 ile sınandı. macOS ve Linux için aşağıdaki bölüme bakın. Komutları proje kökünden çalıştırın. Etkinleştirme ve yürütme ilkesi değişikliği gerekmez.
 
 ```powershell
 if (!(Test-Path local/reference)) { $env:CHAOS_SOURCE_URL = Read-Host "Harici chaos-encryption deposunun HTTPS adresi" }
@@ -16,6 +16,23 @@ $p = (Resolve-Path .venv\Scripts\python.exe).Path
 Get-Content local\demo.json
 & $p -m uvicorn app:app --host 127.0.0.1 --port 8000 --no-access-log
 ```
+
+## macOS ve Linux
+
+Git ve Python 3.13 yeterlidir. curl varsa kullanılır, yoksa Python indirir. Komutları proje kökünden çalıştırın. setup_demo.py ve pytest başka bir klasörden çağrılsa da proje kökündeki raw ve local dizinlerine yazar.
+
+```bash
+[ -d local/reference ] || { read -rp "Harici chaos-encryption deposunun HTTPS adresi: " CHAOS_SOURCE_URL; export CHAOS_SOURCE_URL; }
+python3 -m venv .venv
+p="$PWD/.venv/bin/python"
+"$p" -m pip install -r requirements.txt ziglang==0.13.0
+"$p" setup_demo.py --tools
+"$p" -m pytest -q
+cat local/demo.json
+"$p" -m uvicorn app:app --host 127.0.0.1 --port 8000 --no-access-log
+```
+
+Bu sistemlerde --tools, ENT'yi resmi ZIP içindeki C kaynağından, STS'yi de Windows'taki gibi Zig C ile derler. Programlar uzantısız ent ve assess adlarıyla oluşur. Aşağıdaki PowerShell komutlarında & $p yerine "$p" yazın.
 
 [Arşivi açın](http://127.0.0.1:8000). Ctrl+C ile kapatın. Sonraki oturumlarda yalnızca $p tanımı ve son komut yeterli. Giriş dosyasını sadece özel terminalde görüntüleyin. Ekran paylaşmadan önce kapatın.
 
@@ -30,7 +47,7 @@ Kaggle API kapalıysa [Olist sayfasından](https://www.kaggle.com/datasets/olist
 & $p -m pytest -q -rs
 ```
 
-İlk komut tüm veriyi kontrol eder. İkincisi yalnızca demo alt kümesini ekler ve mevcut kayıtları çözerek kaynakla karşılaştırır. Değişen kayıtları ezmez. İsteğe bağlı .env için .env.example örneğini kullanın. ARCHIVE_HOME sadece uygulama verilerini taşır. Araçlar ve kaynak local altında kalır. Testler local/pytest-scratch dizinini her çalışmada yeniden oluşturur. Buraya kişisel dosya koymayın. Gerçek CSV veya araç yoksa ilgili test atlanır.
+İlk komut tüm veriyi kontrol eder. İkincisi yalnızca demo alt kümesini ekler ve mevcut kayıtları çözerek kaynakla karşılaştırır. Değişen kayıtları ezmez. İsteğe bağlı .env için .env.example örneğini kullanın. ARCHIVE_HOME sadece uygulama verilerini taşır. Araçlar ve kaynak local altında kalır. Testler proje kökündeki local/pytest-scratch dizinini her çalışmada yeniden oluşturur. Buraya kişisel dosya koymayın. Gerçek CSV veya araç yoksa ilgili test atlanır.
 
 ## İki veritabanı
 
